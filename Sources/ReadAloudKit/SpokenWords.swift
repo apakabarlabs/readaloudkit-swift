@@ -30,32 +30,39 @@ public enum SpokenWords {
 
     /// Aligns heard words with expected words and applies explicit recognizer quirks.
     ///
-    /// `threshold` decides which words may be compared; acceptance still requires a
-    /// faithful spelling, the full form `elisions` gives for an elided one, or an
-    /// explicit quirk. A listed full form or quirk also pairs its words however unlike
-    /// they look.
+    /// `SpokenLineTracker.closeSimilarityThreshold` decides which words may be compared;
+    /// acceptance still requires a faithful spelling, the full form `elisions` gives for an
+    /// elided one, a number `numerals` reads as what was printed, or an explicit quirk. A
+    /// listed full form or quirk also pairs its words however unlike they look.
     public static func check(
         expected: [String],
         heard: [String],
         quirks: RecognizerQuirks,
         elisions: Elisions,
-        threshold: Double = SpokenLineTracker.closeSimilarityThreshold
+        numerals: Numerals?
     ) -> Check {
         let matches = TranscriptAligner.pair(
             expected: expected,
             heard: heard,
-            threshold: threshold
-        ) { written, said, preceding in
-            quirks.allows(said, forWritten: written, after: preceding)
-                || elisions.fullForms(of: written).contains(TranscriptAligner.normalize(said))
-        }
+            threshold: SpokenLineTracker.closeSimilarityThreshold,
+            equivalent: { written, said, preceding in
+                quirks.allows(said, forWritten: written, after: preceding)
+                    || elisions.fullForms(of: written).contains(TranscriptAligner.normalize(said))
+            },
+            numerals: numerals
+        )
         var faithful: Set<Int> = []
         for (index, match) in matches.enumerated() {
             let said = heard[match.heard].joined()
             let written = expected[match.expected].joined()
             let before =
                 match.expected.lowerBound > 0 ? expected[match.expected.lowerBound - 1] : nil
-            if SpokenLineTracker.isFaithful(said, to: written, elisions: elisions)
+            if SpokenLineTracker.isFaithful(
+                said,
+                to: written,
+                elisions: elisions,
+                numerals: numerals
+            )
                 || quirks.allows(said, forWritten: written, after: before)
             {
                 faithful.insert(index)

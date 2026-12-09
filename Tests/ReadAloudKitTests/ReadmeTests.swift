@@ -42,7 +42,8 @@ private struct Document: Sendable, CustomTestStringConvertible {
                 "changelogTakesTheLanguageFromData",
                 "changelogRestoresListedElisions",
                 "changelogReadsThePublishedAlignment",
-                "changelogReadsTheHearingTable"
+                "changelogReadsTheHearingTable",
+                "saidEveryWord"
             ],
             onlyAfter: true
         )
@@ -59,7 +60,8 @@ struct ReadmeTests {
             lines: lines,
             quirks: quirks,
             elisions: elisions,
-            tokenizer: tokenizer
+            tokenizer: tokenizer,
+            numerals: Numerals(language: "eng")
         )
         let saidEveryWord = tracker.progress(heard: transcript).isComplete
         return saidEveryWord
@@ -73,7 +75,8 @@ struct ReadmeTests {
             lines: ["Will be a tatter’d weed", "of small worth held"],
             quirks: .none,
             elisions: elisions,
-            tokenizer: tokenizer
+            tokenizer: tokenizer,
+            numerals: Numerals(language: "eng")
         )
         let progress = tracker.progress(heard: "will be a tattered weed of small worth held")
         let completed = progress.isComplete
@@ -101,7 +104,8 @@ struct ReadmeTests {
             lines: lines,
             quirks: .none,
             elisions: .none,
-            tokenizer: tokenizer
+            tokenizer: tokenizer,
+            numerals: nil
         )
         let progress = tracker.progress(heard: transcript)
         return progress
@@ -119,7 +123,8 @@ struct ReadmeTests {
             lines: lines,
             quirks: quirks,
             elisions: Elisions(fullForms: text.elisions),
-            tokenizer: tokenizer
+            tokenizer: tokenizer,
+            numerals: nil
         )
         let timings = NarrationTimeline.estimate(
             for: passage,
@@ -134,7 +139,8 @@ struct ReadmeTests {
         SpokenLineTracker.isFaithful(
             "tattered",
             to: "tatter’d",
-            elisions: Elisions(fullForms: ["tatter’d": ["tattered"]])
+            elisions: Elisions(fullForms: ["tatter’d": ["tattered"]]),
+            numerals: nil
         )
     }
 

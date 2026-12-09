@@ -8,7 +8,7 @@ let package = Package(
         .library(name: "ReadAloudKit", targets: ["ReadAloudKit"])
     ],
     dependencies: [
-        .package(url: "https://github.com/apakabarlabs/readalign-swift", from: "0.24.0"),
+        .package(url: "https://github.com/apakabarlabs/readalign-swift", from: "0.25.0"),
         .package(url: "https://github.com/swiftlang/swift-docc-plugin", from: "1.3.0"),
         .package(url: "https://github.com/jpsim/Yams.git", from: "6.0.0")
     ],

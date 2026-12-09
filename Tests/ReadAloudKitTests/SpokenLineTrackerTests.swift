@@ -1,3 +1,4 @@
+import ReadAlign
 import Testing
 
 @testable import ReadAloudKit
@@ -45,6 +46,7 @@ struct TrackerCase: NamedCase {
     let quirks: [String: [AllowanceEntry]]?
     let interiorMarks: String
     let elisions: [String: [String]]?
+    let language: String?
     let lineLengths: [Int]
     let heard: String?
     let checks: [WordCheck]?
@@ -54,7 +56,7 @@ struct TrackerCase: NamedCase {
     let untried: [String]?
 
     private enum CodingKeys: String, CodingKey {
-        case name, lines, quirks, elisions, heard, checks, complete, attempts, untried
+        case name, lines, quirks, elisions, language, heard, checks, complete, attempts, untried
         case interiorMarks = "interior_marks"
         case allWrong = "all_wrong"
         case lineLengths = "line_lengths"
@@ -65,7 +67,8 @@ struct TrackerCase: NamedCase {
             lines: lines,
             quirks: Cases.quirks(quirks),
             elisions: Cases.elisions(elisions),
-            tokenizer: Cases.tokenizer(interiorMarks: interiorMarks)
+            tokenizer: Cases.tokenizer(interiorMarks: interiorMarks),
+            numerals: language.flatMap(Numerals.init(language:))
         )
     }
 }
@@ -101,7 +104,8 @@ struct SpokenLineTrackerTests {
             lines: example.lines,
             quirks: Cases.quirks(example.quirks),
             elisions: Cases.elisions(example.elisions),
-            tokenizer: Cases.tokenizer(interiorMarks: example.interiorMarks)
+            tokenizer: Cases.tokenizer(interiorMarks: example.interiorMarks),
+            numerals: nil
         )
 
         #expect(tracker.corrected(example.heard) == example.corrected)

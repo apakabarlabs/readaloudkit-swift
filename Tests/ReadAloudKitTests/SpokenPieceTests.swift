@@ -17,7 +17,8 @@ struct SpokenPieceTests {
             lines: quatrain,
             quirks: .none,
             elisions: .none,
-            tokenizer: Cases.sonnetsTokenizer
+            tokenizer: Cases.sonnetsTokenizer,
+            numerals: nil
         )
         let progress = tracker.progress(heard: quatrain.joined(separator: " "))
         let states = progress.wordStates
@@ -42,7 +43,8 @@ struct SpokenPieceTests {
             line: "beauty's rose",
             quirks: .none,
             elisions: .none,
-            tokenizer: plain
+            tokenizer: plain,
+            numerals: nil
         )
 
         #expect(tracker.tokenizer.interiorMarks == plain.interiorMarks)
@@ -55,7 +57,8 @@ struct SpokenPieceTests {
             line: "a tatter’d weed",
             quirks: .none,
             elisions: listed,
-            tokenizer: Cases.sonnetsTokenizer
+            tokenizer: Cases.sonnetsTokenizer,
+            numerals: nil
         )
 
         #expect(tracker.elisions == listed)

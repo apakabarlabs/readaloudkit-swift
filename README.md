@@ -35,7 +35,8 @@ let tracker = SpokenLineTracker(
     lines: lines,
     quirks: quirks,
     elisions: elisions,
-    tokenizer: tokenizer
+    tokenizer: tokenizer,
+    numerals: Numerals(language: "eng")
 )
 let saidEveryWord = tracker.progress(heard: transcript).isComplete
 ```

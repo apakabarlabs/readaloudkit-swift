@@ -4,6 +4,60 @@ ReadAloudKit checks a reading aloud of a printed text against that text: which w
 words were said, where in the text the reader is, and when each word sounds in a
 recorded narration.
 
+## 0.6.0
+
+### Added
+
+- A number counts as said whichever way it is written: printed `twelve dollars` heard as
+  `$12`, printed `mil novecientos noventa y seis` heard as `1996`, printed `„25. maj”`
+  heard as `dvadeset peti`. A reader who says a different number is not credited, and
+  neither is one whose recogniser wrote figures for words when no language is given.
+  How a language says a number is ReadAlign's `numbers.yaml`; `eng`, `spa` and `srp` are
+  there.
+
+### Changed
+
+- `SpokenLineTracker(line:…)`, `SpokenLineTracker(lines:…)`, `SpokenWords.check` and
+  `SpokenLineTracker.isFaithful` take `numerals` with no default, as they take
+  `elisions`: pass `Numerals(language:)` from ReadAlign for the language of the lines,
+  or `nil` for a language it does not describe.
+
+  Before:
+
+  ```swift
+  SpokenLineTracker(lines: lines, quirks: quirks, elisions: elisions, tokenizer: tokenizer)
+  ```
+
+  After:
+
+  ```swift
+  let tracker = SpokenLineTracker(
+      lines: lines,
+      quirks: quirks,
+      elisions: elisions,
+      tokenizer: tokenizer,
+      numerals: Numerals(language: "eng")
+  )
+  ```
+
+- `WordTokenizer` keeps figures in a word, wherever they stand, with a punctuation mark
+  between two figures and a currency sign, `%` or `‰` beside them: `4.30`, `$12`, `10%`,
+  `21st` are one word each. Before, figures were not part of any word and a printed
+  number in figures could not be said at all. A line with figures now has more words, so
+  its word indices and `lineLengths` change, and a `NarrationAlignment` built before
+  0.6.0 from text with figures is refused with `wordCountMismatch` until it is built
+  again. Where `numerals` is `nil`, printed figures are credited only to the same
+  figures, so a reader who says `twelve` for a printed `12` does not finish the line.
+- `TranscriptAligner.timings` takes no numerals: a narrator who says a printed number in
+  words leaves it unmatched, and it is given time as unmatched words are.
+- ReadAlign 0.25.0 changes what counts as the same word, and quirks and elisions reach
+  it through `equivalent`: `$12` is no longer `12`, `COVID-19` is no longer a heard
+  `COVID`, and a quirk keyed by the letters of a word with figures no longer applies.
+  Its notes list the rest.
+- `SpokenWords.check` no longer takes `threshold`; it compares words at the tracker's
+  close-similarity threshold, which was its default and which no caller changed.
+- The package now needs ReadAlign 0.25.0 or later, where numbers are read.
+
 ## 0.5.0
 
 ### Changed
@@ -115,7 +169,8 @@ spellings one speech-recognition model build is known to write for particular wo
       lines: lines,
       quirks: .none,
       elisions: .none,
-      tokenizer: tokenizer
+      tokenizer: tokenizer,
+      numerals: nil
   )
   let progress = tracker.progress(heard: transcript)
   ```
@@ -147,7 +202,8 @@ spellings one speech-recognition model build is known to write for particular wo
       lines: lines,
       quirks: quirks,
       elisions: Elisions(fullForms: text.elisions),
-      tokenizer: tokenizer
+      tokenizer: tokenizer,
+      numerals: nil
   )
   let timings = NarrationTimeline.estimate(
       for: passage,
@@ -187,7 +243,8 @@ spellings one speech-recognition model build is known to write for particular wo
   SpokenLineTracker.isFaithful(
       "tattered",
       to: "tatter’d",
-      elisions: Elisions(fullForms: ["tatter’d": ["tattered"]])
+      elisions: Elisions(fullForms: ["tatter’d": ["tattered"]]),
+      numerals: nil
   )
   ```
 

@@ -95,17 +95,29 @@ public struct SpokenLineTracker: Sendable {
     /// Splits both the printed lines and every transcript checked against them.
     public let tokenizer: WordTokenizer
 
+    /// How the language of the lines says a number, so that one said in words counts for
+    /// one printed in figures and the other way round; `nil` where nothing says it.
+    public let numerals: Numerals?
+
     /// Creates a tracker for one printed line.
     ///
-    /// `quirks`, `elisions` and `tokenizer` have no default: each comes from the
-    /// recogniser's or the work's data, and ``RecognizerQuirks/none`` is passed by name.
+    /// `quirks`, `elisions`, `tokenizer` and `numerals` have no default: each comes from
+    /// the recogniser's, the work's or the language's data, and ``RecognizerQuirks/none``
+    /// and a `nil` numerals are passed by name.
     public init(
         line: String,
         quirks: RecognizerQuirks,
         elisions: Elisions,
-        tokenizer: WordTokenizer
+        tokenizer: WordTokenizer,
+        numerals: Numerals?
     ) {
-        self.init(lines: [line], quirks: quirks, elisions: elisions, tokenizer: tokenizer)
+        self.init(
+            lines: [line],
+            quirks: quirks,
+            elisions: elisions,
+            tokenizer: tokenizer,
+            numerals: numerals
+        )
     }
 
     /// Creates a tracker that checks all printed lines as one continuous attempt.
@@ -113,7 +125,8 @@ public struct SpokenLineTracker: Sendable {
         lines: [String],
         quirks: RecognizerQuirks,
         elisions: Elisions,
-        tokenizer: WordTokenizer
+        tokenizer: WordTokenizer,
+        numerals: Numerals?
     ) {
         let words = lines.map { line in tokenizer.wordRanges(in: line).map { String(line[$0]) } }
         expected = words.flatMap(\.self)
@@ -121,6 +134,7 @@ public struct SpokenLineTracker: Sendable {
         self.quirks = quirks
         self.elisions = elisions
         self.tokenizer = tokenizer
+        self.numerals = numerals
     }
 
     /// Counts spoken words in each line using `tokenizer`.
@@ -163,7 +177,8 @@ public struct SpokenLineTracker: Sendable {
             expected: expected,
             heard: heard,
             quirks: quirks,
-            elisions: elisions
+            elisions: elisions,
+            numerals: numerals
         )
         var checks = [WordCheck](repeating: .wrong, count: expected.count)
         for (index, match) in checked.matches.enumerated() {
@@ -187,7 +202,8 @@ public struct SpokenLineTracker: Sendable {
             expected: expected,
             heard: heard,
             quirks: quirks,
-            elisions: elisions
+            elisions: elisions,
+            numerals: numerals
         )
         var restored = ""
         var kept = transcript.startIndex
@@ -196,7 +212,9 @@ public struct SpokenLineTracker: Sendable {
             guard let first = match.heard.first, let last = match.heard.last else { continue }
             let said = heard[match.heard].joined(separator: " ")
             let printed = expected[match.expected].joined(separator: " ")
-            guard !Self.isFaithful(said, to: printed, elisions: elisions) else { continue }
+            guard !Self.isFaithful(said, to: printed, elisions: elisions, numerals: numerals) else {
+                continue
+            }
             restored += transcript[kept..<spans[first].lowerBound] + printed
             kept = spans[last].upperBound
         }
@@ -213,14 +231,17 @@ public struct SpokenLineTracker: Sendable {
     /// Reports whether a heard spelling faithfully represents a written word.
     ///
     /// Case and punctuation are ignored. An elided spelling also counts as said when the
-    /// heard word is the full form `elisions` gives for it; nothing else is restored.
+    /// heard word is the full form `elisions` gives for it, and a number when `numerals`
+    /// reads the one side as the other; nothing else is restored.
     public static func isFaithful(
         _ heard: String,
         to expected: String,
-        elisions: Elisions
+        elisions: Elisions,
+        numerals: Numerals?
     ) -> Bool {
         let said = TranscriptAligner.normalize(heard)
         return said == TranscriptAligner.normalize(expected)
             || elisions.fullForms(of: expected).contains(said)
+            || numerals?.agree(expected, heard) == true
     }
 }

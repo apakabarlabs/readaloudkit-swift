@@ -1,4 +1,5 @@
 import Foundation
+import ReadAlign
 
 /// Splits printed lines into the words a reader actually says.
 ///
@@ -115,27 +116,40 @@ public struct WordTokenizer: Sendable {
 
     /// Returns the source ranges of words in one line.
     public func wordRanges(in line: String) -> [Range<String.Index>] {
+        let characters = Array(line)
+        let indices = Array(line.indices)
         var ranges: [Range<String.Index>] = []
-        var start: String.Index?
-        var index = line.startIndex
+        var start: Int?
 
-        while index < line.endIndex {
-            if isWordCharacter(line[index], hasStarted: start != nil) {
-                if start == nil { start = index }
+        for offset in characters.indices {
+            if isWordCharacter(at: offset, in: characters, hasStarted: start != nil) {
+                if start == nil { start = offset }
             } else if let began = start {
-                ranges.append(began..<index)
+                ranges.append(indices[began]..<indices[offset])
                 start = nil
             }
-            index = line.index(after: index)
         }
         if let began = start {
-            ranges.append(began..<line.endIndex)
+            ranges.append(indices[began]..<line.endIndex)
         }
         return ranges.map { trimInteriorMarks(in: line, range: $0) }
     }
 
-    private func isWordCharacter(_ character: Character, hasStarted: Bool) -> Bool {
-        if character.base.properties.isAlphabetic { return true }
+    private func isWordCharacter(
+        at offset: Int,
+        in characters: [Character],
+        hasStarted: Bool
+    ) -> Bool {
+        let character = characters[offset]
+        if character.base.properties.isAlphabetic || Numerals.isFigure(character) { return true }
+        let figureBefore = offset > 0 && Numerals.isFigure(characters[offset - 1])
+        let figureAfter = offset + 1 < characters.count && Numerals.isFigure(characters[offset + 1])
+        if Numerals.isSign(character) && (figureAfter || (hasStarted && figureBefore)) {
+            return true
+        }
+        if hasStarted && figureBefore && figureAfter && Numerals.isPunctuation(character) {
+            return true
+        }
         return hasStarted && character.unicodeScalars.allSatisfy(interiorMarks.contains)
     }
 
@@ -148,7 +162,13 @@ public struct WordTokenizer: Sendable {
         var end = range.upperBound
         while end > range.lowerBound {
             let previous = line.index(before: end)
-            if line[previous].base.properties.isAlphabetic { break }
+            let character = line[previous]
+            if character.base.properties.isAlphabetic || Numerals.isFigure(character) { break }
+            if Numerals.isSign(character), previous > range.lowerBound,
+                Numerals.isFigure(line[line.index(before: previous)])
+            {
+                break
+            }
             end = previous
         }
         return range.lowerBound..<end

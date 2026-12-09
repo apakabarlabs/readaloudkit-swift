@@ -47,7 +47,8 @@ struct SpokenWordsTests {
             expected: example.expected,
             heard: example.heard,
             quirks: Cases.quirks(example.quirks),
-            elisions: Cases.elisions(example.elisions)
+            elisions: Cases.elisions(example.elisions),
+            numerals: nil
         )
 
         #expect(checked.matches.map(ExpectedMatch.init) == example.matches)
@@ -59,7 +60,8 @@ struct SpokenWordsTests {
         let faithful = SpokenLineTracker.isFaithful(
             example.heard,
             to: example.written,
-            elisions: Cases.elisions(example.elisions)
+            elisions: Cases.elisions(example.elisions),
+            numerals: nil
         )
 
         #expect(faithful == example.faithful)
@@ -72,14 +74,16 @@ struct SpokenWordsTests {
             line: "O heir of love",
             quirks: quirks,
             elisions: .none,
-            tokenizer: Cases.sonnetsTokenizer
+            tokenizer: Cases.sonnetsTokenizer,
+            numerals: nil
         )
         let progress = tracker.progress(heard: "oh air of dove")
         let checked = SpokenWords.check(
             expected: ["O", "heir", "of", "love"],
             heard: ["oh", "air", "of", "dove"],
             quirks: quirks,
-            elisions: .none
+            elisions: .none,
+            numerals: nil
         )
         let faithful = progress.checks.indices.filter { progress.checks[$0] == .correct }
         let byCheck = checked.matches.indices

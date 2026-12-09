@@ -17,7 +17,8 @@ let tracker = SpokenLineTracker(
     lines: ["Will be a tatter’d weed", "of small worth held"],
     quirks: .none,
     elisions: elisions,
-    tokenizer: tokenizer
+    tokenizer: tokenizer,
+    numerals: Numerals(language: "eng")
 )
 let progress = tracker.progress(heard: "will be a tattered weed of small worth held")
 let completed = progress.isComplete
@@ -25,7 +26,8 @@ let completed = progress.isComplete
 
 `work` stands for the work's data: the marks its script keeps inside a word, and the
 full forms of each elided spelling it prints. ``WordTokenizer`` and ``Elisions`` hold no
-language of their own. `quirks` is passed by name too, here ``RecognizerQuirks/none``
+language of their own; `Numerals`, from readalign, is how the language of the lines says
+a number, and is `nil` for a language readalign does not describe. `quirks` is passed by name too, here ``RecognizerQuirks/none``
 for a recogniser with nothing to patch.
 
 Use ``RecognizerQuirks`` only for repeatable output of a named recognizer build.
