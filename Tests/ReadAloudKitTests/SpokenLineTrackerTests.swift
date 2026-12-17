@@ -74,6 +74,24 @@ struct TrackerCase: NamedCase {
 }
 
 struct SpokenLineTrackerTests {
+    @Test func fallbackRequiresAnAlignedWord() {
+        let fallback = ReadingFallback(quirks: .none, numerals: nil) { index, written, heard in
+            index == 1 && written == "Helena" && heard == "Elena"
+        }
+        let tracker = SpokenLineTracker(
+            line: "Hola Helena",
+            quirks: .none,
+            elisions: .none,
+            tokenizer: Cases.tokenizer(interiorMarks: ""),
+            numerals: nil,
+            fallback: fallback
+        )
+        #expect(tracker.progress(heard: "Hola Elena").isComplete)
+        #expect(!tracker.progress(heard: "Hola").isComplete)
+        #expect(!tracker.progress(heard: "Elena").isComplete)
+        #expect(!tracker.progress(heard: "Hola Helen").isComplete)
+    }
+
     @Test(arguments: try TrackerCases.all)
     func checksTheReading(_ example: TrackerCase) throws {
         let tracker = example.tracker
@@ -85,8 +103,8 @@ struct SpokenLineTrackerTests {
         let progress = tracker.progress(heard: heard)
 
         let checks = try #require(example.checks, "a heard case pins its checks")
-        let complete = try #require(example.complete, "and whether it is complete")
-        let allWrong = try #require(example.allWrong, "and whether it is all wrong")
+        let complete = try #require(example.complete as Bool?, "and whether it is complete")
+        let allWrong = try #require(example.allWrong as Bool?, "and whether it is all wrong")
         #expect(progress.checks == checks)
         #expect(progress.isComplete == complete)
         #expect(progress.isAllWrong == allWrong)

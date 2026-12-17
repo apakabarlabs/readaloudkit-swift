@@ -94,7 +94,10 @@ struct RecognizerQuirksTests {
             return
         }
         let quirks = try example.quirks()
-        #expect(quirks.isEmpty == (try #require(example.empty, "a readable case pins emptiness")))
+        #expect(
+            quirks.isEmpty
+                == (try #require(example.empty as Bool?, "a readable case pins emptiness"))
+        )
         for query in example.queries ?? [] {
             let allowed = quirks.allows(query.heard, forWritten: query.written, after: query.after)
             #expect(allowed == query.allowed, "\(query.heard) for \(query.written)")

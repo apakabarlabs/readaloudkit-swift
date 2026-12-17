@@ -53,8 +53,8 @@ public enum SpokenWords {
         )
         var faithful: Set<Int> = []
         for (index, match) in matches.enumerated() {
-            let said = heard[match.heard].joined()
-            let written = expected[match.expected].joined()
+            let said = heard[match.heard].joined(separator: " ")
+            let written = expected[match.expected].joined(separator: " ")
             let before =
                 match.expected.lowerBound > 0 ? expected[match.expected.lowerBound - 1] : nil
             if SpokenLineTracker.isFaithful(
@@ -63,7 +63,11 @@ public enum SpokenWords {
                 elisions: elisions,
                 numerals: numerals
             )
-                || quirks.allows(said, forWritten: written, after: before)
+                || quirks.allows(
+                    heard[match.heard].joined(),
+                    forWritten: expected[match.expected].joined(),
+                    after: before
+                )
             {
                 faithful.insert(index)
             }

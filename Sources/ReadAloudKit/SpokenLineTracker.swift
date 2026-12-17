@@ -98,6 +98,7 @@ public struct SpokenLineTracker: Sendable {
     /// How the language of the lines says a number, so that one said in words counts for
     /// one printed in figures and the other way round; `nil` where nothing says it.
     public let numerals: Numerals?
+    private let fallback: ReadingFallback?
 
     /// Creates a tracker for one printed line.
     ///
@@ -109,14 +110,16 @@ public struct SpokenLineTracker: Sendable {
         quirks: RecognizerQuirks,
         elisions: Elisions,
         tokenizer: WordTokenizer,
-        numerals: Numerals?
+        numerals: Numerals?,
+        fallback: ReadingFallback? = nil
     ) {
         self.init(
             lines: [line],
             quirks: quirks,
             elisions: elisions,
             tokenizer: tokenizer,
-            numerals: numerals
+            numerals: numerals,
+            fallback: fallback
         )
     }
 
@@ -126,7 +129,8 @@ public struct SpokenLineTracker: Sendable {
         quirks: RecognizerQuirks,
         elisions: Elisions,
         tokenizer: WordTokenizer,
-        numerals: Numerals?
+        numerals: Numerals?,
+        fallback: ReadingFallback? = nil
     ) {
         let words = lines.map { line in tokenizer.wordRanges(in: line).map { String(line[$0]) } }
         expected = words.flatMap(\.self)
@@ -135,6 +139,7 @@ public struct SpokenLineTracker: Sendable {
         self.elisions = elisions
         self.tokenizer = tokenizer
         self.numerals = numerals
+        self.fallback = fallback
     }
 
     /// Counts spoken words in each line using `tokenizer`.
@@ -185,7 +190,14 @@ public struct SpokenLineTracker: Sendable {
             let check: WordCheck = checked.faithful.contains(index) ? .correct : .close
             for word in match.expected { checks[word] = check }
         }
-        return Progress(checks: checks)
+        let strict = Progress(checks: checks)
+        guard let fallback, !strict.isComplete else { return strict }
+        return fallback.progress(
+            expected: expected,
+            heard: heard,
+            elisions: elisions,
+            first: checked
+        )
     }
 
     /// The transcript as its recogniser answers once its hearing table is applied.
