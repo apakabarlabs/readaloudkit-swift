@@ -40,25 +40,34 @@ public struct RecognizerQuirks: Sendable {
         }
     }
 
+    private let letterReplacements: [String: String]
     private let variants: [String: Set<Allowance>]
 
     /// A quirk set that permits no substitutions.
     public static let none = Self(allowances: [String: [Allowance]]())
 
     /// Creates quirks keyed by written spelling; keys and allowances are normalized.
-    public init(allowances: [String: [Allowance]]) {
+    public init(allowances: [String: [Allowance]], letterReplacements: [String: String] = [:]) {
+        self.letterReplacements = letterReplacements
         variants = allowances.reduce(into: [:]) { table, entry in
             table[TranscriptAligner.normalize(entry.key), default: []].formUnion(entry.value)
         }
     }
 
     /// Creates context-free quirks keyed by written spelling.
-    public init(allowances: [String: [String]]) {
-        self.init(allowances: allowances.mapValues { $0.map { Allowance(heard: $0) } })
+    public init(allowances: [String: [String]], letterReplacements: [String: String] = [:]) {
+        self.init(
+            allowances: allowances.mapValues { $0.map { Allowance(heard: $0) } },
+            letterReplacements: letterReplacements
+        )
     }
 
     /// Whether this set permits no recognizer substitutions.
-    public var isEmpty: Bool { variants.isEmpty }
+    public var isEmpty: Bool { variants.isEmpty && letterReplacements.isEmpty }
+
+    private func replacingLetters(_ word: String) -> String {
+        word.map { letterReplacements[String($0)] ?? String($0) }.joined()
+    }
 
     /// A published hearing table belongs to another recognizer build.
     public struct WrongBuild: Error, Equatable, CustomStringConvertible {
@@ -106,10 +115,15 @@ public struct RecognizerQuirks: Sendable {
     )
         -> Bool
     {
-        guard !variants.isEmpty, let allowed = variants[TranscriptAligner.normalize(written)] else {
-            return false
-        }
+        guard !isEmpty else { return false }
+        let printed = TranscriptAligner.normalize(written)
         let said = TranscriptAligner.normalize(heard)
+        if !letterReplacements.isEmpty, printed != said,
+            replacingLetters(printed) == replacingLetters(said)
+        {
+            return true
+        }
+        guard let allowed = variants[printed] else { return false }
         let company = preceding.map(TranscriptAligner.normalize)
         return allowed.contains { $0.heard == said && ($0.after == nil || $0.after == company) }
     }

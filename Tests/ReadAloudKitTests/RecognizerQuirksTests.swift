@@ -56,7 +56,25 @@ struct QuirksCase: NamedCase {
     }
 }
 
+private struct LetterCases: Codable {
+    let replacements: [String: String]
+    let queries: [QuirkQuery]
+}
+
 struct RecognizerQuirksTests {
+    @Test func onlyConfiguredLettersAreInterchangeable() throws {
+        let cases: LetterCases = try Cases.loadRefusingUnreadKeys("letter_tests.yaml")
+        let quirks = RecognizerQuirks(
+            allowances: [String: [String]](),
+            letterReplacements: cases.replacements
+        )
+        #expect(!quirks.isEmpty)
+        for query in cases.queries {
+            #expect(quirks.allows(query.heard, forWritten: query.written) == query.allowed)
+            #expect(!RecognizerQuirks.none.allows(query.heard, forWritten: query.written))
+        }
+    }
+
     @Test(arguments: try QuirksCases.all)
     func allowsWhatTheTableSays(_ example: QuirksCase) throws {
         if let expected = example.wrongBuild {
