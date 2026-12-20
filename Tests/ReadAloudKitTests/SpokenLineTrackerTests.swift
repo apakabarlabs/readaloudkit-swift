@@ -1,13 +1,15 @@
 import ReadAlign
 import Testing
+import os
 
 @testable import ReadAloudKit
 
 struct TrackerCases: Codable {
     let tests: [TrackerCase]
+    let fallbacks: [FallbackCase]
     let corrections: [CorrectionCase]
 
-    private static var file: Self {
+    static var file: Self {
         get throws { try Cases.loadRefusingUnreadKeys("tracker_tests.yaml", as: Self.self) }
     }
 
@@ -73,23 +75,58 @@ struct TrackerCase: NamedCase {
     }
 }
 
+struct FallbackCase: NamedCase {
+    struct Gap: Codable, Sendable {
+        let printed: Int
+        let spoken: Int
+        let expected: [String]
+        let heard: [String]
+        let matches: [[Int]]
+        let accept: [Int]
+    }
+    let name: String
+    let line: String
+    let heard: String
+    let quirks: [String: [AllowanceEntry]]?
+    let gaps: [Gap]
+    let checks: [WordCheck]
+}
+
 struct SpokenLineTrackerTests {
-    @Test func fallbackRequiresAnAlignedWord() {
-        let fallback = ReadingFallback(quirks: .none, numerals: nil) { index, written, heard in
-            index == 1 && written == "Helena" && heard == "Elena"
+    @Test(arguments: try TrackerCases.file.fallbacks)
+    func checksGaps(_ sample: FallbackCase) {
+        let starts = OSAllocatedUnfairLock(initialState: [Int]())
+        let quirks = Cases.quirks(sample.quirks)
+        let fallback = ReadingFallback(quirks: quirks, numerals: nil) { gap in
+            starts.withLock { $0.append(gap.expected.startIndex) }
+            guard
+                let wanted = sample.gaps.first(where: { $0.printed == gap.expected.startIndex })
+            else {
+                Issue.record("Unexpected gap")
+                return []
+            }
+            #expect(gap.heard.startIndex == wanted.spoken)
+            #expect(Array(gap.expected) == wanted.expected)
+            #expect(Array(gap.heard) == wanted.heard)
+            let matches = gap.matches.map {
+                [
+                    $0.expected.lowerBound, $0.expected.upperBound, $0.heard.lowerBound,
+                    $0.heard.upperBound
+                ]
+            }
+            #expect(matches == wanted.matches)
+            return Set(wanted.accept)
         }
         let tracker = SpokenLineTracker(
-            line: "Hola Helena",
+            line: sample.line,
             quirks: .none,
             elisions: .none,
             tokenizer: Cases.tokenizer(interiorMarks: ""),
             numerals: nil,
             fallback: fallback
         )
-        #expect(tracker.progress(heard: "Hola Elena").isComplete)
-        #expect(!tracker.progress(heard: "Hola").isComplete)
-        #expect(!tracker.progress(heard: "Elena").isComplete)
-        #expect(!tracker.progress(heard: "Hola Helen").isComplete)
+        #expect(tracker.progress(heard: sample.heard).checks == sample.checks)
+        #expect(starts.withLock { $0 } == sample.gaps.map(\.printed))
     }
 
     @Test(arguments: try TrackerCases.all)

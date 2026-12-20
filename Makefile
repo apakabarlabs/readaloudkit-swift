@@ -7,10 +7,15 @@ FETCH = curl --fail --silent --show-error
 
 .PHONY: build test test-build docs comments lint lint-fix format install install-tools served sync-yaml
 
-sync-yaml:
+sync-yaml: sync-port-cases
+	cp $(addprefix $(RESOURCES)/,quirks_tests.yaml served_hearing.json spoken_words_tests.yaml tokenizer_tests.yaml tracker_tests.yaml) ../flowbot/src/flowbot/shadowing/tests/readaloudkit/
+
+.PHONY: sync-port-cases
+sync-port-cases:
+	mkdir -p ../readaloudkit-python/tests/cases
+	cp $(addprefix $(RESOURCES)/,letter_tests.yaml quirks_tests.yaml served_hearing.json spoken_words_tests.yaml tokenizer_tests.yaml tracker_tests.yaml) ../readaloudkit-python/tests/cases/
 	mkdir -p ../readaloudkit-kotlin/src/test/resources
 	cp Tests/ReadAloudKitTests/Resources/*.yaml Tests/ReadAloudKitTests/Resources/*.json ../readaloudkit-kotlin/src/test/resources/
-	cp Tests/ReadAloudKitTests/Resources/quirks_tests.yaml Tests/ReadAloudKitTests/Resources/served_hearing.json Tests/ReadAloudKitTests/Resources/spoken_words_tests.yaml Tests/ReadAloudKitTests/Resources/tokenizer_tests.yaml Tests/ReadAloudKitTests/Resources/tracker_tests.yaml ../flowbot/src/flowbot/shadowing/tests/readaloudkit/
 
 build: lint test-build test docs
 	swift build

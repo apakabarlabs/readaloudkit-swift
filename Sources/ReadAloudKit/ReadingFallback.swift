@@ -4,17 +4,25 @@ import ReadAlign
 public struct ReadingFallback: Sendable {
     private let quirks: RecognizerQuirks
     private let numerals: Numerals?
-    private let accepts: @Sendable (Int, String, String) -> Bool
+    private let accepted: @Sendable (Gap) -> Set<Int>
 
-    /// The predicate receives a printed word index and the two aligned spellings.
+    /// Words between faithful matches. All indices refer to the original word lists.
+    public struct Gap: Sendable {
+        public let expected: ArraySlice<String>
+        public let heard: ArraySlice<String>
+        public let matches: [WordMatch]
+    }
+
+    /// Return the printed indices to credit. Only indices inside this gap count.
+    /// A gap with no heard words always fails without invoking the closure.
     public init(
         quirks: RecognizerQuirks,
         numerals: Numerals?,
-        accepts: @escaping @Sendable (Int, String, String) -> Bool
+        accepted: @escaping @Sendable (Gap) -> Set<Int>
     ) {
         self.quirks = quirks
         self.numerals = numerals
-        self.accepts = accepts
+        self.accepted = accepted
     }
 
     func progress(
@@ -31,16 +39,35 @@ public struct ReadingFallback: Sendable {
             numerals: numerals
         )
         var checks = [WordCheck](repeating: .wrong, count: expected.count)
+        var printed = 0
+        var spoken = 0
+        var pending = [WordMatch]()
+        func review(to end: Int, before limit: Int) {
+            guard printed < end, spoken < limit else { return }
+            let gap = Gap(
+                expected: expected[printed..<end],
+                heard: heard[spoken..<limit],
+                matches: pending
+            )
+            for word in accepted(gap) where gap.expected.indices.contains(word) {
+                checks[word] = .correct
+            }
+        }
         for (index, match) in second.matches.enumerated() {
             if second.faithful.contains(index) {
+                review(to: match.expected.lowerBound, before: match.heard.lowerBound)
+                pending.removeAll()
                 for word in match.expected { checks[word] = .correct }
-            } else if match.expected.count == match.heard.count {
-                for (word, other) in zip(match.expected, match.heard) {
-                    checks[word] = .close
-                    if accepts(word, expected[word], heard[other]) { checks[word] = .correct }
+                printed = match.expected.upperBound
+                spoken = match.heard.upperBound
+            } else {
+                pending.append(match)
+                if match.expected.count == match.heard.count {
+                    for word in match.expected { checks[word] = .close }
                 }
             }
         }
+        review(to: expected.count, before: heard.count)
         return SpokenLineTracker.Progress(checks: checks)
     }
 }
@@ -61,7 +88,9 @@ extension SpokenWords.Check {
         func gap(to end: Int, before limit: Int) {
             guard printed < end, spoken < limit else { return }
             let part = SpokenWords.check(
-                expected: Array(expected[printed..<end]),
+                printed: (
+                    Array(expected[printed..<end]), printed > 0 ? expected[printed - 1] : nil
+                ),
                 heard: Array(heard[spoken..<limit]),
                 quirks: quirks,
                 elisions: elisions,
