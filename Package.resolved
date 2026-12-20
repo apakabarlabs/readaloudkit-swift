@@ -1,13 +1,13 @@
 {
-  "originHash" : "44acedb4c87423d3ab97963eb671608782fba31a01a1bfc8593c027d48a7001a",
+  "originHash" : "6a596b64b596a21382210c597c3a8248ee083af419b337ca9cd028c01ef5221b",
   "pins" : [
     {
       "identity" : "readalign-swift",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apakabarlabs/readalign-swift",
       "state" : {
-        "revision" : "c98c97c05743fe2e14cb6aa653b74e06956a0cf2",
-        "version" : "0.25.0"
+        "revision" : "e5a0fdafd1383eded4cf7a18088936bde010e270",
+        "version" : "0.28.0"
       }
     },
     {
