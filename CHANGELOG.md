@@ -8,11 +8,19 @@ recorded narration.
 
 ### Added
 
-- An optional `ReadingFallback` checks the words left between strict matches.
-  It preserves the first pass and only asks the caller about aligned words.
+- Pass a `ReadingFallback` to `SpokenLineTracker` to retry incomplete readings in
+  `progress`. The second pass keeps accepted pairs and realigns the gaps between
+  them. It leaves `corrected` unchanged. Call `SpokenWords.Check.refined` to use
+  this alignment directly.
 
 - `RecognizerQuirks` accepts an optional `letterReplacements` table. It compares both
   spellings using the supplied lowercase letters while preserving the original text.
+
+### Changed
+
+- `SpokenWords.check` keeps word boundaries when comparing multiword number readings.
+- If you pass a tracker or quirks initializer as a function, use a closure to
+  supply the new optional arguments. Direct calls can omit them.
 
 ## 0.6.0
 
