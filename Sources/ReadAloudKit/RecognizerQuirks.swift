@@ -116,15 +116,20 @@ public struct RecognizerQuirks: Sendable {
         -> Bool
     {
         guard !isEmpty else { return false }
-        let printed = TranscriptAligner.normalize(written)
-        let said = TranscriptAligner.normalize(heard)
+        return allowsNormalized(
+            TranscriptAligner.normalize(heard),
+            printed: TranscriptAligner.normalize(written),
+            after: preceding.map(TranscriptAligner.normalize)
+        )
+    }
+
+    func allowsNormalized(_ said: String, printed: String, after company: String?) -> Bool {
         if !letterReplacements.isEmpty, printed != said,
             replacingLetters(printed) == replacingLetters(said)
         {
             return true
         }
         guard let allowed = variants[printed] else { return false }
-        let company = preceding.map(TranscriptAligner.normalize)
         return allowed.contains { $0.heard == said && ($0.after == nil || $0.after == company) }
     }
 }

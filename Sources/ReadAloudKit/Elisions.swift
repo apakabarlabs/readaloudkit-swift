@@ -26,4 +26,8 @@ public struct Elisions: Sendable, Equatable {
     public func fullForms(of written: String) -> Set<String> {
         fullForms[TranscriptAligner.normalize(written)] ?? []
     }
+
+    func allowsNormalized(_ said: String, printed: String) -> Bool {
+        fullForms[printed]?.contains(said) == true
+    }
 }

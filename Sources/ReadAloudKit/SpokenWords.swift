@@ -1,6 +1,27 @@
 import Foundation
 import ReadAlign
 
+private struct AlignmentSpellings {
+    private let normalize: (String) -> String
+    private var values: [String: String] = [:]
+    private var remainingBytes = 16_384
+
+    init(normalize: @escaping (String) -> String) {
+        self.normalize = normalize
+    }
+
+    mutating func spelling(_ word: String) -> String {
+        if let known = values[word] { return known }
+        let result = normalize(word)
+        let bytes = word.utf8.count + result.utf8.count
+        if bytes <= remainingBytes {
+            remainingBytes -= bytes
+            values[word] = result
+        }
+        return result
+    }
+}
+
 /// Decides whether recognized words faithfully represent the printed words.
 public enum SpokenWords {
     /// The alignment between written and heard words and the aligned pairs accepted.
@@ -55,16 +76,21 @@ public enum SpokenWords {
         heard: [String],
         quirks: RecognizerQuirks,
         elisions: Elisions,
-        numerals: Numerals?
+        numerals: Numerals?,
+        normalize: @escaping (String) -> String = TranscriptAligner.normalize
     ) -> Check {
         let (expected, previous) = printed
+        var spellings = AlignmentSpellings(normalize: normalize)
         let matches = TranscriptAligner.pair(
             expected: expected,
             heard: heard,
             threshold: SpokenLineTracker.closeSimilarityThreshold,
             equivalent: { written, said, preceding in
-                quirks.allows(said, forWritten: written, after: preceding ?? previous)
-                    || elisions.fullForms(of: written).contains(TranscriptAligner.normalize(said))
+                let printedWord = spellings.spelling(written)
+                let heardWord = spellings.spelling(said)
+                let before = (preceding ?? previous).map { spellings.spelling($0) }
+                return quirks.allowsNormalized(heardWord, printed: printedWord, after: before)
+                    || elisions.allowsNormalized(heardWord, printed: printedWord)
             },
             numerals: numerals
         )

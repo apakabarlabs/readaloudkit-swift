@@ -41,6 +41,24 @@ struct FaithfulCase: NamedCase {
 }
 
 struct SpokenWordsTests {
+    @Test func normalizesOncePerAlignment() {
+        var calls: [String] = []
+        for _ in 0..<2 {
+            let checked = SpokenWords.check(
+                printed: (Array(repeating: "quay", count: 8), nil),
+                heard: Array(repeating: "key", count: 8),
+                quirks: RecognizerQuirks(allowances: ["quay": ["key"]]),
+                elisions: .none,
+                numerals: nil
+            ) { word in
+                calls.append(word)
+                return TranscriptAligner.normalize(word)
+            }
+            #expect(checked.pairs.count == 8)
+        }
+        #expect(calls.filter { $0 == "quayquay" }.count == 2)
+    }
+
     @Test(arguments: try SpokenWordsCases.all.tests)
     func acceptsOnlyFaithfulWords(_ example: SpokenWordsCase) {
         let checked = SpokenWords.check(

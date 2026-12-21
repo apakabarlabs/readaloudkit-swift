@@ -16,8 +16,24 @@ sync-yaml:
 build: lint test-build test docs
 	swift build
 
-test:
-	swift test
+TEST_TOOLS_VERSION = v0.1.0
+TEST_LIMITER = .build/$(TEST_TOOLS_VERSION)/time-limit
+
+$(TEST_LIMITER):
+	GOBIN="$(CURDIR)/$(@D)" go install github.com/botforge-pro/time-limit@$(TEST_TOOLS_VERSION)
+
+test: $(TEST_LIMITER)
+	'$(TEST_LIMITER)' 560 $(MAKE) test-run
+
+.PHONY: test-run benchmark benchmark-run
+test-run:
+	swift test --skip alignmentTiming $(if $(TEST),--filter $(TEST))
+
+benchmark: $(TEST_LIMITER)
+	'$(TEST_LIMITER)' 560 $(MAKE) benchmark-run
+
+benchmark-run:
+	swift test --filter alignmentTiming
 
 test-build:
 	swift build --build-tests
