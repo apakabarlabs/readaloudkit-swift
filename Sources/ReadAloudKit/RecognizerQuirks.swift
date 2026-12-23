@@ -18,10 +18,14 @@ private struct PublishedQuirks: Decodable {
 /// general rules of pronunciation or language.
 public struct RecognizerQuirks: Sendable {
     /// One permitted heard spelling, optionally limited by the preceding written word.
+    ///
+    /// An empty `after` limits it to the start of a check, where no written word comes
+    /// before: a take graded on its own begins there wherever it stands in the work.
     public struct Allowance: Decodable, Sendable, Hashable {
         /// Spelling returned by the recognizer.
         public let heard: String
-        /// Optional preceding written word required for this allowance.
+        /// The preceding written word this allowance requires: `nil` for any, empty for
+        /// none.
         public let after: String?
 
         /// Creates and normalizes one allowance.
@@ -96,6 +100,10 @@ public struct RecognizerQuirks: Sendable {
     /// and it never renames or drops a field. An allowance whose `after` is misspelt is
     /// read as an allowance with no `after`, allowed after any word.
     ///
+    /// An empty `after` holds only at the start of a check. A build that reads it as a
+    /// word compares it with the word before and finds no match anywhere, so a table may
+    /// serve it to builds that predate it: they lose the allowance, but never widen it.
+    ///
     /// - Throws: ``NotUTF8`` for text in another encoding, `DecodingError` for another
     ///   shape, or ``WrongBuild``.
     public static func decode(_ data: Data, build: String) throws -> Self {
@@ -108,6 +116,8 @@ public struct RecognizerQuirks: Sendable {
     }
 
     /// Reports whether `heard` is an explicit allowance for `written` in this context.
+    ///
+    /// `preceding` is the written word just before `written`, `nil` when none is.
     public func allows(
         _ heard: String,
         forWritten written: String,
@@ -130,6 +140,7 @@ public struct RecognizerQuirks: Sendable {
             return true
         }
         guard let allowed = variants[printed] else { return false }
-        return allowed.contains { $0.heard == said && ($0.after == nil || $0.after == company) }
+        let before = company ?? ""
+        return allowed.contains { $0.heard == said && ($0.after == nil || $0.after == before) }
     }
 }
