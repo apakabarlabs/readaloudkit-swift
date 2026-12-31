@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apakabarlabs/readalign-swift",
       "state" : {
-        "revision" : "25a43c4694b5d2986948b898b4537acc4351d90e",
-        "version" : "0.33.0"
+        "revision" : "e3965217eaf1ea1f7732277821391301d012b943",
+        "version" : "0.34.0"
       }
     },
     {
